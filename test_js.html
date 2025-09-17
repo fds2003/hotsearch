@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>JavaScript Test</title>
+</head>
+<body>
+    <h1>JavaScript Test Page</h1>
+    <p id="stats">Loading...</p>
+    <p id="error"></p>
+    
+    <script>
+        console.log('Script loaded');
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM loaded');
+            loadStats();
+        });
+        
+        async function loadStats() {
+            try {
+                console.log('Loading stats...');
+                const response = await fetch('/api/stats');
+                console.log('Response:', response);
+                const stats = await response.json();
+                console.log('Stats:', stats);
+                document.getElementById('stats').textContent = 'Total: ' + stats.total;
+            } catch (error) {
+                console.error('Error loading stats:', error);
+                document.getElementById('error').textContent = 'Error: ' + error.message;
+            }
+        }
+    </script>
+</body>
+</html>

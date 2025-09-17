@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>JavaScript Debug Test</title>
+    <style>
+        .debug-button { margin: 10px; padding: 10px; background: #007bff; color: white; border: none; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>JavaScript Function Debug Test</h1>
+    
+    <button class="debug-button" onclick="testTriggerScrape()">测试手动抓取</button>
+    <button class="debug-button" onclick="testGenerateAI()">测试生成AI内容</button>
+    <button class="debug-button" onclick="testToggleSearch()">测试话题搜索</button>
+    <button class="debug-button" onclick="testPromptManager()">测试提示词管理</button>
+    <button class="debug-button" onclick="testCollectionManager()">测试采集管理</button>
+    <button class="debug-button" onclick="testInitializePage()">测试刷新数据</button>
+    
+    <div id="result" style="margin-top: 20px; padding: 10px; border: 1px solid #ddd;"></div>
+    
+    <script>
+        function log(message) {
+            document.getElementById('result').innerHTML += '<p>' + message + '</p>';
+            console.log(message);
+        }
+        
+        async function testTriggerScrape() {
+            log('测试手动抓取...');
+            try {
+                const response = await fetch('/api/scrape', { method: 'POST' });
+                const result = await response.json();
+                log('手动抓取结果: ' + JSON.stringify(result));
+            } catch (error) {
+                log('手动抓取错误: ' + error.message);
+            }
+        }
+        
+        async function testGenerateAI() {
+            log('测试生成AI内容...');
+            try {
+                const response = await fetch('/api/generate_content', { method: 'POST' });
+                const result = await response.json();
+                log('AI生成结果: ' + JSON.stringify(result));
+            } catch (error) {
+                log('AI生成错误: ' + error.message);
+            }
+        }
+        
+        function testToggleSearch() {
+            log('测试话题搜索toggle...');
+            const section = document.getElementById('topicSearchSection');
+            if (section) {
+                log('找到topicSearchSection元素');
+            } else {
+                log('未找到topicSearchSection元素');
+            }
+        }
+        
+        function testPromptManager() {
+            log('测试提示词管理modal...');
+            // 检查Bootstrap modal是否可用
+            if (typeof bootstrap !== 'undefined') {
+                log('Bootstrap已加载');
+            } else {
+                log('Bootstrap未加载');
+            }
+        }
+        
+        function testCollectionManager() {
+            log('测试采集管理modal...');
+            const modal = document.getElementById('collectionManagerModal');
+            if (modal) {
+                log('找到collectionManagerModal元素');
+            } else {
+                log('未找到collectionManagerModal元素');
+            }
+        }
+        
+        async function testInitializePage() {
+            log('测试刷新数据...');
+            try {
+                const response = await fetch('/api/stats');
+                const stats = await response.json();
+                log('统计数据: ' + JSON.stringify(stats));
+            } catch (error) {
+                log('获取统计数据错误: ' + error.message);
+            }
+        }
+        
+        log('调试页面已加载');
+    </script>
+</body>
+</html>

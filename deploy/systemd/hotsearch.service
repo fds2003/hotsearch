@@ -1,0 +1,25 @@
+[Unit]
+Description=HotSearch Crawler System
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/hotsearch
+Environment=PATH=/opt/hotsearch/venv/bin
+Environment=PYTHONPATH=/opt/hotsearch
+ExecStart=/opt/hotsearch/venv/bin/python run.py server
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=10
+
+# 安全设置
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/hotsearch/data /opt/hotsearch/logs /opt/hotsearch/cache
+
+[Install]
+WantedBy=multi-user.target

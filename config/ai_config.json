@@ -1,0 +1,98 @@
+{
+  "ai_models": {
+    "deepseek": {
+      "enabled": true,
+      "priority": 1,
+      "base_url": "https://api.deepseek.com/v1/chat/completions",
+      "headers": {
+        "Authorization": "Bearer YOUR_DEEPSEEK_API_KEY",
+        "Content-Type": "application/json"
+      },
+      "model": "deepseek-chat",
+      "max_tokens": 200,
+      "temperature": 0.7,
+      "description": "DeepSeek Chat - 性价比极高的国产大模型"
+    },
+    "qwen": {
+      "enabled": true,
+      "priority": 2,
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+      "headers": {
+        "Authorization": "Bearer YOUR_QWEN_API_KEY",
+        "Content-Type": "application/json"
+      },
+      "model": "qwen-plus",
+      "max_tokens": 200,
+      "temperature": 0.7,
+      "description": "通义千问Plus - 阿里云最新大模型"
+    },
+    "zhipu": {
+      "enabled": true,
+      "priority": 3,
+      "base_url": "https://open.bigmodel.cn/api/paas/v4/chat/completions",
+      "headers": {
+        "Authorization": "Bearer YOUR_ZHIPU_API_KEY",
+        "Content-Type": "application/json"
+      },
+      "model": "glm-4-flash",
+      "max_tokens": 200,
+      "temperature": 0.7,
+      "description": "智谱GLM-4 Flash - 速度快响应迅速"
+    },
+    "openai": {
+      "enabled": false,
+      "priority": 4,
+      "base_url": "https://api.openai.com/v1/chat/completions",
+      "headers": {
+        "Authorization": "Bearer YOUR_OPENAI_API_KEY",
+        "Content-Type": "application/json"
+      },
+      "model": "gpt-3.5-turbo",
+      "max_tokens": 200,
+      "temperature": 0.7,
+      "description": "OpenAI GPT-3.5 - 经典稳定的选择"
+    },
+    "claude": {
+      "enabled": false,
+      "priority": 5,
+      "base_url": "https://api.anthropic.com/v1/messages",
+      "headers": {
+        "x-api-key": "YOUR_CLAUDE_API_KEY",
+        "anthropic-version": "2023-06-01",
+        "Content-Type": "application/json"
+      },
+      "model": "claude-3-haiku-20240307",
+      "max_tokens": 200,
+      "description": "Claude 3 Haiku - 安全可靠的AI助手"
+    },
+    "gemini": {
+      "enabled": true,
+      "priority": 6,
+      "base_url": "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "model": "gemini-2.0-flash-exp",
+      "api_key": "YOUR_GEMINI_API_KEY",
+      "max_tokens": 200,
+      "temperature": 0.7,
+      "description": "Google Gemini 2.0 Flash - 谷歌最新实验版多模态大模型",
+      "fallback_models": ["gemini-1.5-flash", "gemini-1.5-pro"]
+    }
+  },
+  "content_settings": {
+    "min_length": 30,
+    "max_length": 120,
+    "default_temperature": 0.7,
+    "retry_attempts": 3,
+    "timeout_seconds": 30,
+    "concurrent_limit": 3,
+    "enable_fallback": true
+  },
+  "template_settings": {
+    "enable_personalization": true,
+    "platform_adaptation": true,
+    "category_optimization": true,
+    "keyword_enhancement": true
+  }
+}

@@ -1,0 +1,184 @@
+{
+  "prompt_templates": {
+    "news": {
+      "name": "新闻播报",
+      "description": "适合新闻、社会、财经、健康、教育类内容",
+      "template": "请为以下热搜新闻生成一段适合数字人播报的口述内容：\n标题：{title}\n分类：{category}\n热度：{heat_value}\n描述：{description}\n\n播报要求：\n1. 语言通俗易懂，适合口语表达\n2. 内容长度控制在{min_length}-{max_length}字\n3. 语气自然亲切，像新闻主播风格\n4. 如果是敏感话题，请客观中性表达\n5. 突出热搜的关键信息点\n6. 开头可以用\"最新消息\"、\"据了解\"等引入词\n7. 结尾可以适当总结或展望\n\n请直接返回播报内容，不要添加任何解释。",
+      "variables": [
+        "title",
+        "category",
+        "heat_value",
+        "description",
+        "min_length",
+        "max_length"
+      ],
+      "category_mapping": [
+        "社会",
+        "财经",
+        "健康",
+        "教育"
+      ],
+      "style": "professional"
+    },
+    "entertainment": {
+      "name": "娱乐播报",
+      "description": "适合娱乐、时尚、游戏类内容",
+      "template": "请为以下娱乐热搜生成一段适合数字人播报的口述内容：\n标题：{title}\n分类：{category}\n热度：{heat_value}\n描述：{description}\n\n播报要求：\n1. 语气轻松活泼，符合娱乐新闻风格\n2. 内容长度控制在{min_length}-{max_length}字\n3. 可以适当加入一些感叹词和情感表达\n4. 突出娱乐性和话题性\n5. 避免过于严肃的表达\n6. 可以使用\"哇\"、\"太精彩了\"等感叹词\n7. 语调要有变化，增加趣味性\n\n请直接返回播报内容，不要添加任何解释。",
+      "variables": [
+        "title",
+        "category",
+        "heat_value",
+        "description",
+        "min_length",
+        "max_length"
+      ],
+      "category_mapping": [
+        "娱乐",
+        "时尚",
+        "游戏"
+      ],
+      "style": "casual"
+    },
+    "tech": {
+      "name": "科技播报",
+      "description": "适合科技类内容",
+      "template": "请为以下科技热搜生成一段适合数字人播报的口述内容：\n标题：{title}\n分类：{category}\n热度：{heat_value}\n描述：{description}\n\n播报要求：\n1. 语言专业但通俗，适合大众理解\n2. 内容长度控制在{min_length}-{max_length}字\n3. 突出科技创新的意义和影响\n4. 语气稳重专业但不失亲和力\n5. 可以适当解释专业术语\n6. 强调技术进步对生活的改善\n7. 可以展望技术发展前景\n\n请直接返回播报内容，不要添加任何解释。",
+      "variables": [
+        "title",
+        "category",
+        "heat_value",
+        "description",
+        "min_length",
+        "max_length"
+      ],
+      "category_mapping": [
+        "科技"
+      ],
+      "style": "professional_friendly"
+    },
+    "sports": {
+      "name": "体育播报",
+      "description": "适合体育类内容",
+      "template": "请为以下体育热搜生成一段适合数字人播报的口述内容：\n标题：{title}\n分类：{category}\n热度：{heat_value}\n描述：{description}\n\n播报要求：\n1. 语气激情饱满，符合体育解说风格\n2. 内容长度控制在{min_length}-{max_length}字\n3. 突出竞技性和精彩程度\n4. 可以使用一些体育术语和专业词汇\n5. 营造现场感和紧张感\n6. 可以表达对运动员的敬佩\n7. 语调要有起伏，体现激情\n\n请直接返回播报内容，不要添加任何解释。",
+      "variables": [
+        "title",
+        "category",
+        "heat_value",
+        "description",
+        "min_length",
+        "max_length"
+      ],
+      "category_mapping": [
+        "体育"
+      ],
+      "style": "enthusiastic"
+    },
+    "general": {
+      "name": "通用播报",
+      "description": "适合其他类型内容的通用模板",
+      "template": "请为以下热搜话题生成一段适合数字人播报的口述内容：\n标题：{title}\n分类：{category}\n热度：{heat_value}\n描述：{description}\n\n播报要求：\n1. 语言自然流畅，适合口语表达\n2. 内容长度控制在{min_length}-{max_length}字\n3. 语气中性客观但不失亲和力\n4. 突出话题的关键信息\n5. 避免主观判断和偏见\n6. 保持信息的准确性\n7. 结构清晰，逻辑合理\n\n请直接返回播报内容，不要添加任何解释。",
+      "variables": [
+        "title",
+        "category",
+        "heat_value",
+        "description",
+        "min_length",
+        "max_length"
+      ],
+      "category_mapping": [
+        "美食",
+        "旅游",
+        "其他"
+      ],
+      "style": "neutral"
+    },
+    "custom_short": {
+      "name": "简短播报",
+      "description": "生成简短精炼的播报内容",
+      "template": "请为以下热搜生成简短精炼的播报内容：\n标题：{title}\n分类：{category}\n热度：{heat_value}\n\n要求：\n1. 内容控制在30-60字\n2. 语言简洁明了\n3. 直击要点\n4. 适合快速播报\n\n请直接返回播报内容。",
+      "variables": [
+        "title",
+        "category",
+        "heat_value",
+        "min_length",
+        "max_length"
+      ],
+      "category_mapping": [],
+      "style": "concise"
+    },
+    "custom_detailed": {
+      "name": "详细播报",
+      "description": "生成详细深入的播报内容",
+      "template": "请为以下热搜生成详细深入的播报内容：\n标题：{title}\n分类：{category}\n热度：{heat_value}\n描述：{description}\n关键词：{keywords}\n\n播报要求：\n1. 内容长度150-250字\n2. 深入分析事件背景\n3. 提供相关背景信息\n4. 分析影响和意义\n5. 语言专业但易懂\n6. 结构完整，有开头、主体、结尾\n\n请直接返回播报内容。",
+      "variables": [
+        "title",
+        "category",
+        "heat_value",
+        "description",
+        "keywords",
+        "min_length",
+        "max_length"
+      ],
+      "category_mapping": [],
+      "style": "detailed"
+    },
+    "test_template": {
+      "name": "测试模板",
+      "description": "这是一个测试模板",
+      "style": "neutral",
+      "category_mapping": [
+        "测试"
+      ],
+      "template": "这是关于{title}的测试内容，分类是{category}，热度为{heat_value}。",
+      "variables": [
+        "title",
+        "category",
+        "heat_value"
+      ]
+    }
+  },
+  "style_settings": {
+    "professional": {
+      "tone": "专业",
+      "pace": "适中",
+      "emotion": "中性"
+    },
+    "casual": {
+      "tone": "轻松",
+      "pace": "活泼",
+      "emotion": "积极"
+    },
+    "professional_friendly": {
+      "tone": "专业亲和",
+      "pace": "稳重",
+      "emotion": "友好"
+    },
+    "enthusiastic": {
+      "tone": "激情",
+      "pace": "快速",
+      "emotion": "兴奋"
+    },
+    "neutral": {
+      "tone": "中性",
+      "pace": "适中",
+      "emotion": "客观"
+    },
+    "concise": {
+      "tone": "简洁",
+      "pace": "快速",
+      "emotion": "直接"
+    },
+    "detailed": {
+      "tone": "详细",
+      "pace": "缓慢",
+      "emotion": "深入"
+    }
+  },
+  "meta": {
+    "version": "1.0",
+    "created_at": "2025-01-05",
+    "description": "AI内容生成提示词模板配置文件",
+    "author": "Claude Code",
+    "last_modified": "2025-09-05T16:42:13.602362"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python run.py:*)",
+      "Bash(python:*)",
+      "Bash(curl:*)",
+      "Bash(open http://localhost:8000)",
+      "Bash(kill:*)",
+      "Bash(pkill:*)",
+      "Bash(open http://localhost:8000/test_js.html)",
+      "Bash(open http://localhost:8000/debug.html)",
+      "Bash(open http://localhost:8000/test_buttons.html)",
+      "Bash(open http://localhost:8000/test_prompt_manager.html)",
+      "Bash(open http://localhost:8000/test_prompt_functions.html)",
+      "Bash(node:*)",
+      "Read(//private/tmp/**)",
+      "Bash(sed:*)",
+      "Bash(pip install:*)",
+      "Bash(find:*)",
+      "Bash(pip3 install:*)",
+      "Bash(/usr/local/bin/python3:*)",
+      "Bash(pip --version)",
+      "Bash(pytest:*)",
+      "Bash(lsof:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

@@ -1,0 +1,188 @@
+{
+  "collection_settings": {
+    "mode": "auto",
+    "auto_collection": {
+      "enabled": true,
+      "intervals": {
+        "quick_scrape": 5,
+        "full_scrape": 30,
+        "deep_scrape": 120
+      },
+      "schedules": [
+        {
+          "name": "peak_hours",
+          "enabled": true,
+          "time_range": [
+            "08:00",
+            "22:00"
+          ],
+          "interval": 5,
+          "description": "高峰时段快速采集"
+        },
+        {
+          "name": "off_hours",
+          "enabled": true,
+          "time_range": [
+            "22:00",
+            "08:00"
+          ],
+          "interval": 30,
+          "description": "非高峰时段常规采集"
+        },
+        {
+          "name": "daily_deep",
+          "enabled": true,
+          "time": "02:00",
+          "type": "daily",
+          "description": "每日深度采集和清理"
+        }
+      ]
+    },
+    "manual_collection": {
+      "enabled": true,
+      "immediate_execution": true,
+      "batch_size": 100,
+      "timeout": 300
+    },
+    "platforms": {
+      "weibo": {
+        "enabled": true,
+        "priority": 1,
+        "max_items": 50,
+        "retry_times": 3,
+        "use_selenium": false,
+        "custom_headers": {},
+        "rate_limit": {
+          "requests_per_minute": 30,
+          "delay_between_requests": 2
+        }
+      },
+      "xiaohongshu": {
+        "enabled": true,
+        "priority": 2,
+        "max_items": 20,
+        "retry_times": 2,
+        "use_selenium": true,
+        "custom_headers": {},
+        "rate_limit": {
+          "requests_per_minute": 15,
+          "delay_between_requests": 4
+        }
+      },
+      "zhihu": {
+        "enabled": true,
+        "priority": 2,
+        "max_items": 20,
+        "retry_times": 3,
+        "use_selenium": false,
+        "custom_headers": {},
+        "rate_limit": {
+          "requests_per_minute": 20,
+          "delay_between_requests": 3
+        }
+      },
+      "toutiao": {
+        "enabled": true,
+        "priority": 3,
+        "max_items": 20,
+        "retry_times": 2,
+        "use_selenium": false,
+        "custom_headers": {},
+        "rate_limit": {
+          "requests_per_minute": 25,
+          "delay_between_requests": 2
+        }
+      },
+      "baidu": {
+        "enabled": true,
+        "priority": 1,
+        "max_items": 30,
+        "retry_times": 3,
+        "use_selenium": false,
+        "custom_headers": {},
+        "rate_limit": {
+          "requests_per_minute": 40,
+          "delay_between_requests": 1
+        }
+      },
+      "netease": {
+        "enabled": true,
+        "priority": 4,
+        "max_items": 15,
+        "retry_times": 2,
+        "use_selenium": false,
+        "custom_headers": {},
+        "rate_limit": {
+          "requests_per_minute": 20,
+          "delay_between_requests": 3
+        }
+      },
+      "sina": {
+        "enabled": true,
+        "priority": 4,
+        "max_items": 15,
+        "retry_times": 2,
+        "use_selenium": false,
+        "custom_headers": {},
+        "rate_limit": {
+          "requests_per_minute": 20,
+          "delay_between_requests": 3
+        }
+      },
+      "bilibili": {
+        "enabled": true,
+        "priority": 2,
+        "max_items": 25,
+        "retry_times": 3,
+        "use_selenium": false,
+        "custom_headers": {},
+        "rate_limit": {
+          "requests_per_minute": 30,
+          "delay_between_requests": 2
+        }
+      }
+    },
+    "content_generation": {
+      "auto_generate": true,
+      "generation_mode": "immediate",
+      "batch_size": 20,
+      "retry_failed": true,
+      "filters": {
+        "min_heat_value": 1000,
+        "exclude_categories": [],
+        "include_platforms": [
+          "weibo",
+          "zhihu",
+          "baidu"
+        ]
+      }
+    },
+    "data_management": {
+      "auto_cleanup": true,
+      "retention_days": 30,
+      "cleanup_time": "02:00",
+      "duplicate_detection": {
+        "enabled": true,
+        "similarity_threshold": 0.85,
+        "time_window_hours": 2
+      },
+      "backup": {
+        "enabled": true,
+        "frequency": "daily",
+        "keep_backups": 7
+      }
+    },
+    "monitoring": {
+      "enable_stats": true,
+      "log_level": "INFO",
+      "alert_on_failure": true,
+      "performance_tracking": true,
+      "success_rate_threshold": 80
+    }
+  },
+  "meta": {
+    "version": "1.0",
+    "last_modified": "2025-09-05T15:51:43.270378",
+    "description": "自动采集系统配置文件"
+  }
+}

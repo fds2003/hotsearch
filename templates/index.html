@@ -1,0 +1,2567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>热搜爬虫系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .hot-search-item {
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+        .hot-search-item:hover {
+            transform: translateY(-2px);
+        }
+        .platform-badge {
+            font-size: 0.8em;
+        }
+        .category-badge {
+            font-size: 0.75em;
+        }
+        .rank-badge {
+            font-weight: bold;
+            min-width: 30px;
+        }
+        .stats-card {
+            border-left: 4px solid #007bff;
+        }
+        .trend-keyword {
+            display: inline-block;
+            margin: 2px;
+            padding: 4px 8px;
+            background-color: #e9ecef;
+            border-radius: 15px;
+            font-size: 0.9em;
+        }
+        .ai-content-section {
+            background-color: #f8f9fa;
+            border-left: 3px solid #007bff;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 5px;
+        }
+        .ai-badge {
+            background-color: #28a745;
+            color: white;
+            font-size: 0.75em;
+            padding: 2px 6px;
+            border-radius: 10px;
+        }
+        .content-btn {
+            font-size: 0.8em;
+            padding: 2px 8px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="bi bi-search"></i> 热搜爬虫系统
+            </a>
+            <div class="btn-group" role="group">
+                <button class="btn btn-outline-light" onclick="triggerScrape()">
+                    <i class="bi bi-arrow-clockwise"></i> 手动抓取
+                </button>
+                <button class="btn btn-outline-light" onclick="generateAIContent()">
+                    <i class="bi bi-robot"></i> 生成AI内容
+                </button>
+                <button class="btn btn-outline-light" onclick="toggleTopicSearch()">
+                    <i class="bi bi-search-heart"></i> 话题搜索
+                </button>
+                <button class="btn btn-outline-light" onclick="showPromptManager()">
+                    <i class="bi bi-chat-square-text"></i> 提示词管理
+                </button>
+                <button class="btn btn-outline-light" onclick="showCollectionManager()">
+                    <i class="bi bi-gear-wide-connected"></i> 采集管理
+                </button>
+                <button class="btn btn-outline-warning" onclick="initializePage()">
+                    <i class="bi bi-arrow-clockwise"></i> 刷新数据
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- 手动话题搜索 -->
+        <div class="card mb-4" id="topicSearchSection" style="display: none;">
+            <div class="card-header">
+                <h5><i class="bi bi-search-heart"></i> 手动话题搜索</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="searchKeyword" placeholder="输入要搜索的话题关键词，如：人工智能、明星八卦等">
+                            <button class="btn btn-primary" type="button" onclick="searchTopic()">
+                                <i class="bi bi-search"></i> 搜索话题
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="saveToDb" checked>
+                            <label class="form-check-label" for="saveToDb">
+                                保存到数据库
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 平台选择 -->
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <label class="form-label">选择搜索平台：</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            <div class="form-check">
+                                <input class="form-check-input platform-checkbox" type="checkbox" value="weibo" id="platform-weibo" checked>
+                                <label class="form-check-label" for="platform-weibo">微博</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input platform-checkbox" type="checkbox" value="zhihu" id="platform-zhihu" checked>
+                                <label class="form-check-label" for="platform-zhihu">知乎</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input platform-checkbox" type="checkbox" value="xiaohongshu" id="platform-xiaohongshu" checked>
+                                <label class="form-check-label" for="platform-xiaohongshu">小红书</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input platform-checkbox" type="checkbox" value="toutiao" id="platform-toutiao" checked>
+                                <label class="form-check-label" for="platform-toutiao">头条</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input platform-checkbox" type="checkbox" value="baidu" id="platform-baidu" checked>
+                                <label class="form-check-label" for="platform-baidu">百度</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input platform-checkbox" type="checkbox" value="bilibili" id="platform-bilibili" checked>
+                                <label class="form-check-label" for="platform-bilibili">B站</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 搜索建议 -->
+                <div class="mt-3" id="searchSuggestions" style="display: none;">
+                    <label class="form-label">相关话题建议：</label>
+                    <div id="suggestionsList"></div>
+                </div>
+                
+                <!-- 搜索结果 -->
+                <div class="mt-4" id="searchResults" style="display: none;">
+                    <h6>搜索结果：</h6>
+                    <div id="searchResultsList"></div>
+                </div>
+            </div>
+        </div>
+        <!-- 统计面板 -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card stats-card">
+                    <div class="card-body">
+                        <h5 class="card-title">总热搜数</h5>
+                        <h3 class="text-primary" id="totalCount">{{ stats.total if stats else '-' }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stats-card">
+                    <div class="card-body">
+                        <h5 class="card-title">平台数</h5>
+                        <h3 class="text-success" id="platformCount">{{ stats.platform_count if stats else '-' }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stats-card">
+                    <div class="card-body">
+                        <h5 class="card-title">分类数</h5>
+                        <h3 class="text-warning" id="categoryCount">{{ stats.category_count if stats else '-' }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stats-card">
+                    <div class="card-body">
+                        <h5 class="card-title">更新时间</h5>
+                        <small class="text-muted" id="updateTime">{{ stats.last_updated if stats else '-' }}</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 筛选器 -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <select class="form-select" id="platformFilter">
+                    <option value="">所有平台</option>
+                    <option value="weibo">微博</option>
+                    <option value="xiaohongshu">小红书</option>
+                    <option value="zhihu">知乎</option>
+                    <option value="toutiao">今日头条</option>
+                    <option value="baidu">百度</option>
+                    <option value="netease">网易新闻</option>
+                    <option value="sina">新浪新闻</option>
+                    <option value="bilibili">哔哩哔哩</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <select class="form-select" id="categoryFilter">
+                    <option value="">所有分类</option>
+                    <option value="娱乐">娱乐</option>
+                    <option value="科技">科技</option>
+                    <option value="体育">体育</option>
+                    <option value="社会">社会</option>
+                    <option value="财经">财经</option>
+                    <option value="健康">健康</option>
+                    <option value="教育">教育</option>
+                    <option value="游戏">游戏</option>
+                    <option value="美食">美食</option>
+                    <option value="时尚">时尚</option>
+                    <option value="旅游">旅游</option>
+                    <option value="其他">其他</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- 热门关键词 -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5><i class="bi bi-tags"></i> 热门关键词</h5>
+            </div>
+            <div class="card-body" id="trendingKeywords">
+                {% if trending_keywords %}
+                    {% for keyword in trending_keywords %}
+                        <span class="trend-keyword">{{ keyword.keyword }} ({{ keyword.count }})</span>
+                    {% endfor %}
+                {% else %}
+                    暂无数据
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 热搜列表 -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i class="bi bi-fire"></i> 热搜榜单</h5>
+                <button class="btn btn-sm btn-warning" onclick="generateAIContent()">
+                    <i class="bi bi-robot"></i> 批量生成AI内容
+                </button>
+            </div>
+            <div class="card-body">
+                <div id="hotSearchList">
+                    {% if hot_searches %}
+                        {% for item in hot_searches %}
+                        <div class="hot-search-item card mb-2">
+                            <div class="card-body py-2">
+                                <div class="row align-items-center">
+                                    <div class="col-1">
+                                        <span class="badge bg-primary rank-badge">{{ item.rank or loop.index }}</span>
+                                    </div>
+                                    <div class="col-5">
+                                        <h6 class="mb-1" {% if item.url %}onclick="openUrl('{{ item.url }}')" style="cursor: pointer;"{% endif %}>
+                                            {{ item.title }}
+                                            {% if item.ai_spoken_content %}
+                                                <span class="ai-badge ms-2">AI</span>
+                                            {% endif %}
+                                        </h6>
+                                        <small class="text-muted">{{ item.description or item.title }}</small>
+                                        {% if item.ai_spoken_content %}
+                                            <div class="ai-content-section" id="ai-content-{{ item.id }}" style="display: none;">
+                                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                                    <strong class="text-primary"><i class="bi bi-robot"></i> AI口述内容：</strong>
+                                                    <small class="text-muted">
+                                                        {% if item.content_generator == 'ai_model' %}🤖 AI生成{% else %}📝 默认模板{% endif %}
+                                                        {{ item.content_generated_at }}
+                                                    </small>
+                                                </div>
+                                                <p class="mb-2">{{ item.ai_spoken_content }}</p>
+                                                <button class="btn btn-sm btn-outline-primary content-btn" onclick="copyContentById({{ item.id }})">
+                                                    <i class="bi bi-clipboard"></i> 复制内容
+                                                </button>
+                                                <button class="btn btn-sm btn-outline-success content-btn ms-1" onclick="speakContentById({{ item.id }})">
+                                                    <i class="bi bi-volume-up"></i> 试听
+                                                </button>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-2">
+                                        <span class="badge bg-secondary platform-badge">
+                                            {% if item.platform == 'weibo' %}微博
+                                            {% elif item.platform == 'xiaohongshu' %}小红书
+                                            {% elif item.platform == 'zhihu' %}知乎
+                                            {% elif item.platform == 'baidu' %}百度
+                                            {% elif item.platform == 'bilibili' %}B站
+                                            {% elif item.platform == 'toutiao' %}头条
+                                            {% elif item.platform == 'netease' %}网易
+                                            {% elif item.platform == 'sina' %}新浪
+                                            {% else %}{{ item.platform }}
+                                            {% endif %}
+                                        </span>
+                                    </div>
+                                    <div class="col-2">
+                                        <span class="badge bg-info category-badge">{{ item.category }}</span>
+                                    </div>
+                                    <div class="col-2 text-end">
+                                        <div>
+                                            <small class="text-muted d-block">{{ item.heat_value }}</small>
+                                            {% if item.ai_spoken_content %}
+                                                <button class="btn btn-sm btn-outline-info content-btn mt-1" onclick="toggleAIContent({{ item.id }})">
+                                                    <i class="bi bi-eye"></i> 查看AI内容
+                                                </button>
+                                            {% else %}
+                                                <button class="btn btn-sm btn-outline-warning content-btn mt-1" onclick="generateSingleContent({{ item.id }})">
+                                                    <i class="bi bi-robot"></i> 生成内容
+                                                </button>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="alert alert-info">暂无热搜数据</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 提示词管理模态框 -->
+    <div class="modal fade" id="promptManagerModal" tabindex="-1" aria-labelledby="promptManagerModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="promptManagerModalLabel">
+                        <i class="bi bi-chat-square-text"></i> AI提示词管理
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- 提示词管理标签页 -->
+                    <ul class="nav nav-tabs" id="promptTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="templates-tab" data-bs-toggle="tab" data-bs-target="#templates" type="button" role="tab">
+                                <i class="bi bi-list"></i> 模板列表
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="editor-tab" data-bs-toggle="tab" data-bs-target="#editor" type="button" role="tab">
+                                <i class="bi bi-pencil"></i> 编辑器
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="test-tab" data-bs-toggle="tab" data-bs-target="#test" type="button" role="tab">
+                                <i class="bi bi-play"></i> 测试
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="settings-tab" data-bs-toggle="tab" data-bs-target="#settings" type="button" role="tab">
+                                <i class="bi bi-gear"></i> 设置
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content mt-3" id="promptTabContent">
+                        <!-- 模板列表 -->
+                        <div class="tab-pane fade show active" id="templates" role="tabpanel">
+                            <div class="row mb-3">
+                                <div class="col-md-8">
+                                    <button class="btn btn-primary" onclick="createNewTemplate()">
+                                        <i class="bi bi-plus"></i> 新建模板
+                                    </button>
+                                    <button class="btn btn-outline-secondary" onclick="exportTemplates()">
+                                        <i class="bi bi-download"></i> 导出
+                                    </button>
+                                    <button class="btn btn-outline-secondary" onclick="importTemplates()">
+                                        <i class="bi bi-upload"></i> 导入
+                                    </button>
+                                </div>
+                                <div class="col-md-4">
+                                    <input type="text" class="form-control" id="templateSearch" placeholder="搜索模板..." onkeyup="filterTemplates()">
+                                </div>
+                            </div>
+                            <div id="templatesList" class="row">
+                                <!-- 模板卡片将在这里动态加载 -->
+                            </div>
+                        </div>
+
+                        <!-- 编辑器 -->
+                        <div class="tab-pane fade" id="editor" role="tabpanel">
+                            <form id="templateForm">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="templateId" class="form-label">模板ID</label>
+                                            <input type="text" class="form-control" id="templateId" placeholder="输入模板ID">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="templateName" class="form-label">模板名称</label>
+                                            <input type="text" class="form-control" id="templateName" placeholder="输入模板名称">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="templateDescription" class="form-label">描述</label>
+                                            <textarea class="form-control" id="templateDescription" rows="2" placeholder="输入模板描述"></textarea>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="templateStyle" class="form-label">风格</label>
+                                            <select class="form-select" id="templateStyle">
+                                                <option value="professional">专业</option>
+                                                <option value="casual">轻松</option>
+                                                <option value="professional_friendly">专业亲和</option>
+                                                <option value="enthusiastic">激情</option>
+                                                <option value="neutral">中性</option>
+                                                <option value="concise">简洁</option>
+                                                <option value="detailed">详细</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="categoryMapping" class="form-label">适用分类</label>
+                                            <input type="text" class="form-control" id="categoryMapping" placeholder="用逗号分隔，如：娱乐,游戏">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="templateContent" class="form-label">模板内容</label>
+                                            <textarea class="form-control" id="templateContent" rows="12" placeholder="输入提示词模板内容..."></textarea>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">可用变量</label>
+                                            <div class="border rounded p-2" style="background-color: #f8f9fa; font-size: 0.9em;">
+                                                <strong>基础变量：</strong><br>
+                                                {title} - 标题，{category} - 分类，{heat_value} - 热度值<br>
+                                                {description} - 描述，{keywords} - 关键词<br>
+                                                {platform} - 平台，{platform_name} - 平台中文名<br>
+                                                {min_length} - 最小长度，{max_length} - 最大长度<br>
+                                                <strong>扩展变量：</strong><br>
+                                                {current_time} - 当前日期，{current_hour} - 当前小时<br>
+                                                {url} - 链接地址
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-12">
+                                        <button type="button" class="btn btn-success" onclick="saveTemplate()">
+                                            <i class="bi bi-save"></i> 保存模板
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary" onclick="resetForm()">
+                                            <i class="bi bi-arrow-clockwise"></i> 重置
+                                        </button>
+                                        <button type="button" class="btn btn-outline-primary" onclick="previewTemplate()">
+                                            <i class="bi bi-eye"></i> 预览
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- 测试 -->
+                        <div class="tab-pane fade" id="test" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="testTemplateSelect" class="form-label">选择模板</label>
+                                        <select class="form-select" id="testTemplateSelect">
+                                            <option value="">选择要测试的模板</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">测试数据</label>
+                                        <div class="mb-2">
+                                            <input type="text" class="form-control" id="testTitle" placeholder="标题" value="人工智能技术突破">
+                                        </div>
+                                        <div class="mb-2">
+                                            <input type="text" class="form-control" id="testCategory" placeholder="分类" value="科技">
+                                        </div>
+                                        <div class="mb-2">
+                                            <input type="text" class="form-control" id="testHeatValue" placeholder="热度" value="1000万">
+                                        </div>
+                                        <div class="mb-2">
+                                            <textarea class="form-control" id="testDescription" placeholder="描述" rows="3">最新人工智能技术在多个领域取得重大突破，预计将对未来科技发展产生深远影响。</textarea>
+                                        </div>
+                                    </div>
+                                    <button class="btn btn-primary" onclick="testTemplate()">
+                                        <i class="bi bi-play"></i> 测试生成
+                                    </button>
+                                </div>
+                                <div class="col-md-8">
+                                    <div class="mb-3">
+                                        <label class="form-label">生成结果</label>
+                                        <div id="testResult" class="border rounded p-3" style="min-height: 300px; background-color: #f8f9fa;">
+                                            <em class="text-muted">选择模板并点击测试生成查看结果</em>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 设置 -->
+                        <div class="tab-pane fade" id="settings" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6>风格设置</h6>
+                                    <div id="styleSettings">
+                                        <!-- 风格设置将在这里动态加载 -->
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6>导入/导出</h6>
+                                    <div class="mb-3">
+                                        <label for="importFile" class="form-label">导入配置文件</label>
+                                        <input type="file" class="form-control" id="importFile" accept=".json" onchange="handleImportFile()">
+                                    </div>
+                                    <div class="mb-3">
+                                        <button class="btn btn-outline-primary" onclick="downloadTemplates()">
+                                            <i class="bi bi-download"></i> 下载配置文件
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 确保关键函数立即可用
+        window.triggerScrape = async function() {
+            const button = document.querySelector('[onclick="triggerScrape()"]');
+            if (!button) return;
+            
+            const originalText = button.innerHTML;
+            button.innerHTML = '<i class="bi bi-arrow-clockwise"></i> 抓取中...';
+            button.disabled = true;
+            
+            try {
+                const response = await fetch('/api/scrape', { method: 'POST' });
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    alert('抓取完成！');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    alert('抓取失败：' + result.message);
+                }
+            } catch (error) {
+                alert('抓取失败：' + error.message);
+            } finally {
+                button.innerHTML = originalText;
+                button.disabled = false;
+            }
+        };
+        
+        window.generateAIContent = async function() {
+            const button = document.querySelector('[onclick="generateAIContent()"]');
+            if (!button) return;
+            
+            const originalText = button.innerHTML;
+            button.innerHTML = '<i class="bi bi-robot"></i> 生成中...';
+            button.disabled = true;
+            
+            try {
+                const response = await fetch('/api/generate_content', { method: 'POST' });
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    alert(`AI内容生成已启动！将为 ${result.count} 个热搜生成口述内容`);
+                } else {
+                    alert('生成失败：' + result.message);
+                }
+            } catch (error) {
+                alert('生成失败：' + error.message);
+            } finally {
+                button.innerHTML = originalText;
+                button.disabled = false;
+            }
+        };
+        
+        window.toggleTopicSearch = function() {
+            const section = document.getElementById('topicSearchSection');
+            const button = event.target.closest('button');
+            
+            if (!section) return;
+            
+            if (section.style.display === 'none' || section.style.display === '') {
+                section.style.display = 'block';
+                if (button) button.innerHTML = '<i class="bi bi-search-heart-fill"></i> 隐藏搜索';
+                setTimeout(() => {
+                    const input = document.getElementById('searchKeyword');
+                    if (input) input.focus();
+                }, 100);
+            } else {
+                section.style.display = 'none';
+                if (button) button.innerHTML = '<i class="bi bi-search-heart"></i> 话题搜索';
+            }
+        };
+        
+        window.showCollectionManager = function() {
+            const modal = document.getElementById('collectionManagerModal');
+            if (modal && typeof bootstrap !== 'undefined') {
+                new bootstrap.Modal(modal).show();
+            } else {
+                alert('采集管理功能需要Bootstrap支持');
+            }
+        };
+        
+        window.initializePage = function() {
+            location.reload();
+        };
+        
+        // AI内容相关函数
+        window.toggleAIContent = function(itemId) {
+            const contentDiv = document.getElementById('ai-content-' + itemId);
+            if (contentDiv) {
+                contentDiv.style.display = contentDiv.style.display === 'none' ? 'block' : 'none';
+            }
+        };
+        
+        window.generateSingleContent = async function(hotSearchId) {
+            try {
+                const response = await fetch(`/api/spoken_content/${hotSearchId}`);
+                const result = await response.json();
+                
+                if (result.ai_spoken_content) {
+                    alert('AI内容生成成功！页面将刷新显示新内容');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    alert('内容生成失败，请稍后重试');
+                }
+            } catch (error) {
+                alert('生成失败：' + error.message);
+            }
+        };
+        
+        window.copyToClipboard = async function(text) {
+            try {
+                if (navigator.clipboard) {
+                    await navigator.clipboard.writeText(text);
+                    alert('内容已复制到剪贴板');
+                } else {
+                    // 兼容旧浏览器
+                    const textarea = document.createElement('textarea');
+                    textarea.value = text;
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textarea);
+                    alert('内容已复制到剪贴板');
+                }
+            } catch (error) {
+                alert('复制失败：' + error.message);
+            }
+        };
+        
+        window.speakContent = function(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'zh-CN';
+                utterance.rate = 0.8;
+                window.speechSynthesis.speak(utterance);
+            } else {
+                alert('您的浏览器不支持语音播放功能');
+            }
+        };
+        
+        window.openUrl = function(url) {
+            if (url && url !== '') {
+                window.open(url, '_blank');
+            }
+        };
+    </script>
+    <script>
+        let currentData = [];
+
+        // 初始化函数
+        function initializePage() {
+            console.log('Initializing page...');
+            loadStats();
+            loadHotSearches();
+            loadTrendingKeywords();
+
+            // 绑定筛选器事件
+            try {
+                document.getElementById('platformFilter').addEventListener('change', filterData);
+                document.getElementById('categoryFilter').addEventListener('change', filterData);
+            } catch (e) {
+                console.error('Error binding filter events:', e);
+            }
+
+            // 定时刷新数据
+            setInterval(loadStats, 60000); // 每分钟刷新统计
+            setInterval(loadHotSearches, 300000); // 每5分钟刷新热搜
+        }
+
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', initializePage);
+        
+        // 备用初始化（防止DOMContentLoaded未触发）
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initializePage);
+        } else {
+            // DOM已经加载完成
+            initializePage();
+        }
+
+        // 加载统计数据
+        async function loadStats() {
+            console.log('Loading stats...');
+            try {
+                const response = await fetch('/api/stats');
+                console.log('Stats response status:', response.status);
+                const stats = await response.json();
+                console.log('Stats data:', stats);
+                
+                const totalCountEl = document.getElementById('totalCount');
+                const platformCountEl = document.getElementById('platformCount');
+                const categoryCountEl = document.getElementById('categoryCount');
+                const updateTimeEl = document.getElementById('updateTime');
+                
+                if (totalCountEl) totalCountEl.textContent = stats.total || '0';
+                if (platformCountEl) platformCountEl.textContent = Object.keys(stats.platforms || {}).length;
+                if (categoryCountEl) categoryCountEl.textContent = Object.keys(stats.categories || {}).length;
+                if (updateTimeEl) updateTimeEl.textContent = new Date().toLocaleString();
+                
+                console.log('Stats updated successfully');
+            } catch (error) {
+                console.error('加载统计数据失败:', error);
+                // 显示错误状态
+                const totalCountEl = document.getElementById('totalCount');
+                if (totalCountEl) totalCountEl.textContent = 'Error';
+            }
+        }
+
+        // 加载热搜数据
+        async function loadHotSearches() {
+            try {
+                const response = await fetch('/api/hot_searches?limit=100');
+                const result = await response.json();
+                currentData = result.data;
+                renderHotSearches(currentData);
+            } catch (error) {
+                console.error('加载热搜数据失败:', error);
+                document.getElementById('hotSearchList').innerHTML = '<div class="alert alert-danger">加载失败</div>';
+            }
+        }
+
+        // 加载热门关键词
+        async function loadTrendingKeywords() {
+            try {
+                const response = await fetch('/api/trending');
+                const result = await response.json();
+                
+                const keywordsHtml = result.keywords.map(item => 
+                    `<span class="trend-keyword">${item.keyword} (${item.count})</span>`
+                ).join('');
+                
+                document.getElementById('trendingKeywords').innerHTML = keywordsHtml || '暂无数据';
+            } catch (error) {
+                console.error('加载热门关键词失败:', error);
+                document.getElementById('trendingKeywords').innerHTML = '加载失败';
+            }
+        }
+
+        // 渲染热搜列表
+        function renderHotSearches(data) {
+            const listElement = document.getElementById('hotSearchList');
+            
+            if (!data || data.length === 0) {
+                listElement.innerHTML = '<div class="alert alert-info">暂无数据</div>';
+                return;
+            }
+
+            const html = data.map((item, index) => `
+                <div class="hot-search-item card mb-2">
+                    <div class="card-body py-2">
+                        <div class="row align-items-center">
+                            <div class="col-1">
+                                <span class="badge bg-primary rank-badge">${item.rank || index + 1}</span>
+                            </div>
+                            <div class="col-5">
+                                <h6 class="mb-1" style="cursor: default;">
+                                    ${item.title}
+                                    ${item.ai_spoken_content ? '<span class="ai-badge ms-2">AI</span>' : ''}
+                                </h6>
+                                <small class="text-muted">${item.description || item.title}</small>
+                                ${item.ai_spoken_content ? `
+                                    <div class="ai-content-section" id="ai-content-${item.id}" style="display: none;">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <strong class="text-primary"><i class="bi bi-robot"></i> AI口述内容：</strong>
+                                            <small class="text-muted">
+                                                ${item.content_generator === 'ai_model' ? '🤖 AI生成' : '📝 默认模板'}
+                                                ${item.content_generated_at ? new Date(item.content_generated_at).toLocaleString() : ''}
+                                            </small>
+                                        </div>
+                                        <p class="mb-2">${item.ai_spoken_content}</p>
+                                        <button class="btn btn-sm btn-outline-primary content-btn" onclick="copyContentById(${item.id})">
+                                            <i class="bi bi-clipboard"></i> 复制内容
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-success content-btn ms-1" onclick="speakContentById(${item.id})">
+                                            <i class="bi bi-volume-up"></i> 试听
+                                        </button>
+                                    </div>
+                                ` : ''}
+                            </div>
+                            <div class="col-2">
+                                <span class="badge bg-secondary platform-badge">${getPlatformName(item.platform)}</span>
+                            </div>
+                            <div class="col-2">
+                                <span class="badge bg-info category-badge">${item.category || getKeywordFromTitle(item.title)}</span>
+                            </div>
+                            <div class="col-2 text-end">
+                                <div>
+                                    <small class="text-muted d-block">${item.heat_value}</small>
+                                    ${item.ai_spoken_content ? `
+                                        <button class="btn btn-sm btn-outline-info content-btn mt-1" onclick="toggleAIContent(${item.id})">
+                                            <i class="bi bi-eye"></i> 查看AI内容
+                                        </button>
+                                    ` : `
+                                        <button class="btn btn-sm btn-outline-warning content-btn mt-1" onclick="generateSingleContent(${item.id})">
+                                            <i class="bi bi-robot"></i> AI生成
+                                        </button>
+                                    `}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            listElement.innerHTML = html;
+        }
+
+        // 筛选数据
+        function filterData() {
+            const platform = document.getElementById('platformFilter').value;
+            const category = document.getElementById('categoryFilter').value;
+
+            let filteredData = currentData;
+
+            if (platform) {
+                filteredData = filteredData.filter(item => item.platform === platform);
+            }
+
+            if (category) {
+                filteredData = filteredData.filter(item => item.category === category);
+            }
+
+            renderHotSearches(filteredData);
+        }
+
+        // 获取平台中文名
+        function getPlatformName(platform) {
+            const names = {
+                'weibo': '微博',
+                'xiaohongshu': '小红书',
+                'zhihu': '知乎',
+                'douyin': '抖音',
+                'toutiao': '今日头条',
+                'baidu': '百度',
+                'netease': '网易',
+                'sina': '新浪',
+                'bilibili': 'B站'
+            };
+            return names[platform] || platform;
+        }
+
+        // 根据排名获取分类标签
+        function getCategoryByRank(rank) {
+            if (!rank) return '普通';
+            const rankNum = parseInt(rank);
+            if (rankNum <= 3) return 'TOP3';
+            if (rankNum <= 10) return 'TOP10';
+            if (rankNum <= 20) return 'TOP20';
+            if (rankNum <= 50) return 'TOP50';
+            return '热门';
+        }
+
+        // 从标题中提取分类
+        function getKeywordFromTitle(title) {
+            if (!title) return '其他';
+            
+            // 清理文本，移除换行符和多余空格
+            const cleanTitle = title.replace(/[\n\r]/g, ' ').replace(/\s+/g, ' ').trim();
+            
+            // 定义分类关键词映射
+            const categoryMap = {
+                '生活': ['家居', '清洁', '收纳', '装修', '神器', '用品', '生活', '日用', '居家', '家用', '实用', '好物', '物品', '工具', '洗', '拆', '解决', '痛点', '妙招', '技巧'],
+                '娱乐': ['明星', '演员', '歌手', '网红', '爱豆', '偶像', '综艺', '电影', '电视剧', '娱乐', '演出', '节目', '直播', '表演', '音乐', '舞蹈', '戏剧', '相声', '小品'],
+                '美妆': ['美妆', '化妆', '护肤', '彩妆', '口红', '粉底', '面膜', '护理', '美容', '保养', '肌肤', '粉饼', '眼影', '睫毛膏', '粉底液', '精华', '乳液'],
+                '穿搭': ['穿搭', '服装', '搭配', '时尚', '衣服', '鞋子', '包包', '配饰', '造型', '款式', '潮流', '品牌', '风格', '单品', '裙子', '裤子', '外套', '帽子'],
+                '旅游': ['旅行', '旅游', '景点', '攻略', '民宿', '酒店', '自由行', '度假', '玩', '游', '逛', '打卡', '探店', '出行', '周末', '假期', '风景', '美景', '地方'],
+                '美食': ['美食', '料理', '菜谱', '餐厅', '小吃', '甜品', '烘焙', '做饭', '吃', '喝', '味道', '食物', '菜', '饭', '面', '汤', '零食', '水果', '饮料'],
+                '科技': ['科技', '手机', '电脑', 'AI', '人工智能', '数码', '软件', '互联网', '技术', '智能', '电子', '设备', '应用', '系统', '网络', '程序', '代码', '算法'],
+                '健康': ['健康', '养生', '运动', '健身', '减肥', '医疗', '保健', '锻炼', '瑜伽', '跑步', '游泳', '营养', '饮食', '睡眠', '心理', '情绪', '压力', '疾病'],
+                '教育': ['教育', '学习', '考试', '培训', '技能', '知识', '课程', '学校', '老师', '学生', '读书', '写作', '语言', '英语', '数学', '科学', '历史', '文化'],
+                '财经': ['投资', '理财', '股票', '经济', '创业', '商业', '金融', '房产', '钱', '收入', '工作', '职业', '市场', '价格', '成本', '利润', '消费', '购买']
+            };
+            
+            // 查找匹配的分类
+            for (let [category, keywords] of Object.entries(categoryMap)) {
+                for (let keyword of keywords) {
+                    if (cleanTitle.includes(keyword)) {
+                        return category;
+                    }
+                }
+            }
+            
+            // 如果没有找到匹配的分类，返回默认分类
+            return '热点';
+        }
+
+        // 打开链接
+        function openUrl(url) {
+            if (url && url !== '') {
+                window.open(url, '_blank');
+            }
+        }
+
+        // 手动触发抓取
+        async function triggerScrape() {
+            const button = document.querySelector('[onclick="triggerScrape()"]');
+            const originalText = button.innerHTML;
+            
+            button.innerHTML = '<i class="bi bi-arrow-clockwise"></i> 抓取中...';
+            button.disabled = true;
+
+            try {
+                const response = await fetch('/api/scrape', { method: 'POST' });
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    alert('抓取完成！');
+                    loadHotSearches();
+                    loadStats();
+                    loadTrendingKeywords();
+                } else {
+                    alert('抓取失败：' + result.message);
+                }
+            } catch (error) {
+                console.error('抓取失败:', error);
+                alert('抓取失败：' + error.message);
+            } finally {
+                button.innerHTML = originalText;
+                button.disabled = false;
+            }
+        }
+
+        // 生成AI内容
+        async function generateAIContent() {
+            const button = document.querySelector('[onclick="generateAIContent()"]');
+            const originalText = button.innerHTML;
+            
+            button.innerHTML = '<i class="bi bi-robot"></i> 生成中...';
+            button.disabled = true;
+
+            try {
+                const response = await fetch('/api/generate_content', { method: 'POST' });
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    alert(`AI内容生成已启动！将为 ${result.count} 个热搜生成口述内容`);
+                    // 延迟一会再刷新数据，让AI有时间生成内容
+                    setTimeout(() => {
+                        loadHotSearches();
+                    }, 3000);
+                } else {
+                    alert('生成失败：' + result.message);
+                }
+            } catch (error) {
+                console.error('生成AI内容失败:', error);
+                alert('生成失败：' + error.message);
+            } finally {
+                button.innerHTML = originalText;
+                button.disabled = false;
+            }
+        }
+
+        // 为单个热搜生成内容
+        async function generateSingleContent(hotSearchId) {
+            // 找到对应的按钮并显示加载状态
+            const button = event.target.closest('button');
+            const originalText = button.innerHTML;
+            
+            try {
+                // 显示加载状态
+                button.innerHTML = '<i class="bi bi-hourglass-split"></i> 生成中...';
+                button.disabled = true;
+                
+                const response = await fetch(`/api/spoken_content/${hotSearchId}`);
+                const result = await response.json();
+                
+                console.log('API响应:', result); // 调试信息
+                
+                if (result.ai_spoken_content) {
+                    // 显示成功状态
+                    button.innerHTML = '<i class="bi bi-check-circle"></i> 生成成功';
+                    
+                    // 延迟刷新，让用户看到成功状态
+                    setTimeout(async () => {
+                        console.log('开始刷新页面数据...');
+                        await loadHotSearches();
+                        console.log('页面数据刷新完成');
+                        
+                        // 刷新完成后，自动展开显示AI内容
+                        setTimeout(() => {
+                            console.log(`尝试展开AI内容，ID: ${hotSearchId}`);
+                            
+                            // 尝试多种方式找到AI内容元素
+                            let aiContentDiv = document.getElementById(`ai-content-${hotSearchId}`);
+                            
+                            if (!aiContentDiv) {
+                                // 如果直接找不到，尝试查找所有AI内容区域，找到最新生成的
+                                console.log('直接查找失败，尝试查找最新的AI内容...');
+                                const allAiContents = document.querySelectorAll('[id^="ai-content-"]');
+                                console.log('找到的所有AI内容元素:', allAiContents.length);
+                                
+                                // 查找包含刚生成内容的元素
+                                for (let element of allAiContents) {
+                                    const contentText = element.querySelector('p')?.textContent;
+                                    if (contentText && contentText.includes(result.ai_spoken_content.substring(0, 20))) {
+                                        aiContentDiv = element;
+                                        console.log('通过内容匹配找到AI元素:', element.id);
+                                        break;
+                                    }
+                                }
+                            }
+                            
+                            console.log('最终找到的AI内容元素:', aiContentDiv);
+                            
+                            if (aiContentDiv) {
+                                aiContentDiv.style.display = 'block';
+                                console.log('AI内容已展开显示');
+                                
+                                // 滚动到该内容位置
+                                aiContentDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                console.log('已滚动到AI内容位置');
+                                
+                                // 添加高亮效果
+                                aiContentDiv.style.border = '2px solid #007bff';
+                                setTimeout(() => {
+                                    aiContentDiv.style.border = '';
+                                }, 3000);
+                            } else {
+                                console.error(`未找到AI内容元素: ai-content-${hotSearchId}`);
+                                console.log('页面中所有元素ID:', Array.from(document.querySelectorAll('[id]')).map(el => el.id));
+                            }
+                        }, 200);
+                    }, 800);
+                } else {
+                    // 只在失败时显示错误信息
+                    console.error('内容生成失败，API返回:', result);
+                    button.innerHTML = '<i class="bi bi-exclamation-triangle"></i> 生成失败';
+                    setTimeout(() => {
+                        button.innerHTML = originalText;
+                        button.disabled = false;
+                    }, 2000);
+                    return;
+                }
+            } catch (error) {
+                console.error('生成单个内容失败:', error);
+                // 失败时显示错误状态
+                button.innerHTML = '<i class="bi bi-exclamation-triangle"></i> 网络错误';
+                setTimeout(() => {
+                    button.innerHTML = originalText;
+                    button.disabled = false;
+                }, 2000);
+                return;
+            }
+            
+            // 成功时按钮会在页面刷新后自动更新，不需要手动恢复
+        }
+
+        // 切换AI内容显示
+        function toggleAIContent(itemId) {
+            const contentDiv = document.getElementById(`ai-content-${itemId}`);
+            const button = event.target;
+            
+            if (contentDiv.style.display === 'none') {
+                contentDiv.style.display = 'block';
+                button.innerHTML = '<i class="bi bi-eye-slash"></i> 隐藏内容';
+            } else {
+                contentDiv.style.display = 'none';
+                button.innerHTML = '<i class="bi bi-eye"></i> 查看AI内容';
+            }
+        }
+
+        // 复制内容到剪贴板
+        async function copyToClipboard(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+                alert('内容已复制到剪贴板！');
+            } catch (err) {
+                console.error('复制失败:', err);
+                // 降级方案
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                alert('内容已复制到剪贴板！');
+            }
+        }
+
+        // 根据ID复制内容
+        async function copyContentById(itemId) {
+            const contentElement = document.querySelector(`#ai-content-${itemId} p`);
+            if (contentElement) {
+                const text = contentElement.textContent;
+                await copyToClipboard(text);
+            } else {
+                alert('未找到内容');
+            }
+        }
+
+        // 根据ID播报内容
+        function speakContentById(itemId) {
+            const contentElement = document.querySelector(`#ai-content-${itemId} p`);
+            if (contentElement) {
+                const text = contentElement.textContent;
+                speakContent(text);
+            } else {
+                alert('未找到内容');
+            }
+        }
+
+        // 语音播报内容
+        function speakContent(text) {
+            if ('speechSynthesis' in window) {
+                // 停止之前的播报
+                speechSynthesis.cancel();
+                
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'zh-CN';
+                utterance.rate = 0.8;
+                utterance.pitch = 1;
+                
+                utterance.onstart = function() {
+                    console.log('开始播报');
+                };
+                
+                utterance.onend = function() {
+                    console.log('播报结束');
+                };
+                
+                utterance.onerror = function(event) {
+                    console.error('播报错误:', event.error);
+                    alert('播报失败，请检查浏览器设置');
+                };
+                
+                speechSynthesis.speak(utterance);
+            } else {
+                alert('您的浏览器不支持语音功能');
+            }
+        }
+
+        // 切换话题搜索面板
+        function toggleTopicSearch() {
+            const section = document.getElementById('topicSearchSection');
+            const button = event.target;
+            
+            if (section.style.display === 'none') {
+                section.style.display = 'block';
+                button.innerHTML = '<i class="bi bi-search-heart-fill"></i> 隐藏搜索';
+                // 聚焦到输入框
+                document.getElementById('searchKeyword').focus();
+            } else {
+                section.style.display = 'none';
+                button.innerHTML = '<i class="bi bi-search-heart"></i> 话题搜索';
+            }
+        }
+
+        // 搜索话题
+        async function searchTopic() {
+            const keyword = document.getElementById('searchKeyword').value.trim();
+            const saveToDb = document.getElementById('saveToDb').checked;
+            
+            if (!keyword) {
+                alert('请输入搜索关键词');
+                return;
+            }
+            
+            // 获取选中的平台
+            const selectedPlatforms = [];
+            document.querySelectorAll('.platform-checkbox:checked').forEach(checkbox => {
+                selectedPlatforms.push(checkbox.value);
+            });
+            
+            if (selectedPlatforms.length === 0) {
+                alert('请至少选择一个搜索平台');
+                return;
+            }
+            
+            const searchButton = document.querySelector('[onclick="searchTopic()"]');
+            const originalText = searchButton.innerHTML;
+            
+            searchButton.innerHTML = '<i class="bi bi-search"></i> 搜索中...';
+            searchButton.disabled = true;
+            
+            try {
+                // 先获取搜索建议
+                loadTopicSuggestions(keyword);
+                
+                // 执行搜索
+                const response = await fetch('/api/search_topic', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        keyword: keyword,
+                        platforms: selectedPlatforms,
+                        limit: 10,
+                        save_to_db: saveToDb
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    displaySearchResults(result);
+                    alert(`搜索完成！找到 ${result.total_count} 条相关内容`);
+                    
+                    // 如果保存到数据库，刷新主列表
+                    if (saveToDb) {
+                        setTimeout(() => {
+                            loadHotSearches();
+                            loadStats();
+                        }, 1000);
+                    }
+                } else {
+                    alert('搜索失败：' + result.message);
+                }
+                
+            } catch (error) {
+                console.error('搜索失败:', error);
+                alert('搜索失败：' + error.message);
+            } finally {
+                searchButton.innerHTML = originalText;
+                searchButton.disabled = false;
+            }
+        }
+
+        // 加载话题搜索建议
+        async function loadTopicSuggestions(keyword) {
+            try {
+                const response = await fetch(`/api/search_topic/suggestions/${encodeURIComponent(keyword)}`);
+                const result = await response.json();
+                
+                if (result.suggestions && result.suggestions.length > 0) {
+                    const suggestionsHtml = result.suggestions.map(suggestion => 
+                        `<span class="trend-keyword" onclick="useSuggestion('${suggestion}')" style="cursor: pointer;">${suggestion}</span>`
+                    ).join('');
+                    
+                    document.getElementById('suggestionsList').innerHTML = suggestionsHtml;
+                    document.getElementById('searchSuggestions').style.display = 'block';
+                } else {
+                    document.getElementById('searchSuggestions').style.display = 'none';
+                }
+                
+            } catch (error) {
+                console.error('加载搜索建议失败:', error);
+                document.getElementById('searchSuggestions').style.display = 'none';
+            }
+        }
+
+        // 使用搜索建议
+        function useSuggestion(suggestion) {
+            document.getElementById('searchKeyword').value = suggestion;
+            searchTopic();
+        }
+
+        // 显示搜索结果
+        function displaySearchResults(result) {
+            const resultsDiv = document.getElementById('searchResultsList');
+            const searchResults = document.getElementById('searchResults');
+            
+            if (!result.results || result.total_count === 0) {
+                resultsDiv.innerHTML = '<div class="alert alert-info">未找到相关内容</div>';
+                searchResults.style.display = 'block';
+                return;
+            }
+            
+            let html = '';
+            
+            // 按平台展示结果
+            for (const [platform, items] of Object.entries(result.results)) {
+                if (items.length > 0) {
+                    html += `
+                        <div class="mb-4">
+                            <h6 class="text-primary">
+                                <i class="bi bi-circle-fill" style="font-size: 8px;"></i> 
+                                ${getPlatformName(platform)} (${items.length} 条)
+                            </h6>
+                            <div class="row">
+                    `;
+                    
+                    items.forEach((item, index) => {
+                        html += `
+                            <div class="col-md-6 mb-2">
+                                <div class="card h-100">
+                                    <div class="card-body p-2">
+                                        <h6 class="card-title" style="font-size: 0.9em;">
+                                            <span class="badge bg-primary me-1">${item.rank}</span>
+                                            ${item.title}
+                                        </h6>
+                                        <p class="card-text" style="font-size: 0.8em; color: #666;">
+                                            ${item.description}
+                                        </p>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <small class="text-muted">热度: ${item.heat_value}</small>
+                                            ${item.url ? `<a href="${item.url}" target="_blank" class="btn btn-sm btn-outline-primary">查看原文</a>` : ''}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    html += '</div></div>';
+                }
+            }
+            
+            resultsDiv.innerHTML = html;
+            searchResults.style.display = 'block';
+        }
+
+        // 添加回车键搜索支持
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('searchKeyword').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    searchTopic();
+                }
+            });
+        });
+
+    </script>
+
+    <!-- 采集管理模态框 -->
+    <div class="modal fade" id="collectionManagerModal" tabindex="-1" aria-labelledby="collectionManagerModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="collectionManagerModalLabel">
+                        <i class="bi bi-gear-wide-connected"></i> 采集系统管理
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- 采集管理标签页 -->
+                    <ul class="nav nav-tabs" id="collectionTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="status-tab" data-bs-toggle="tab" data-bs-target="#status" type="button" role="tab">
+                                <i class="bi bi-activity"></i> 状态监控
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="config-tab" data-bs-toggle="tab" data-bs-target="#config" type="button" role="tab">
+                                <i class="bi bi-gear"></i> 采集配置
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="platforms-tab" data-bs-toggle="tab" data-bs-target="#platforms" type="button" role="tab">
+                                <i class="bi bi-list-check"></i> 平台管理
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="manual-tab" data-bs-toggle="tab" data-bs-target="#manual" type="button" role="tab">
+                                <i class="bi bi-play-circle"></i> 手动采集
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content mt-3" id="collectionTabContent">
+                        <!-- 状态监控标签页 -->
+                        <div class="tab-pane fade show active" id="status" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h6><i class="bi bi-activity"></i> 系统状态</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div id="systemStatus">
+                                                <div class="text-center">
+                                                    <div class="spinner-border text-primary" role="status">
+                                                        <span class="visually-hidden">加载中...</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h6><i class="bi bi-bar-chart"></i> 采集统计</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div id="collectionStats">
+                                                <div class="text-center">
+                                                    <div class="spinner-border text-success" role="status">
+                                                        <span class="visually-hidden">加载中...</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 采集配置标签页 -->
+                        <div class="tab-pane fade" id="config" role="tabpanel">
+                            <form id="collectionConfigForm">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="card">
+                                            <div class="card-header">
+                                                <h6><i class="bi bi-gear"></i> 基础配置</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="mb-3">
+                                                    <label class="form-label">采集模式</label>
+                                                    <select class="form-select" id="collectionMode">
+                                                        <option value="auto">自动模式</option>
+                                                        <option value="manual">手动模式</option>
+                                                        <option value="hybrid">混合模式</option>
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="checkbox" id="autoCollectionEnabled">
+                                                        <label class="form-check-label" for="autoCollectionEnabled">
+                                                            启用自动采集
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="checkbox" id="autoContentGeneration">
+                                                        <label class="form-check-label" for="autoContentGeneration">
+                                                            自动生成AI内容
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="card">
+                                            <div class="card-header">
+                                                <h6><i class="bi bi-clock"></i> 时间配置</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="mb-3">
+                                                    <label class="form-label">快速采集间隔（分钟）</label>
+                                                    <input type="number" class="form-control" id="quickScrapeInterval" min="1" max="60">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">完整采集间隔（分钟）</label>
+                                                    <input type="number" class="form-control" id="fullScrapeInterval" min="5" max="300">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">数据保留天数</label>
+                                                    <input type="number" class="form-control" id="retentionDays" min="1" max="365">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mt-3">
+                                    <button type="button" class="btn btn-primary" onclick="saveCollectionConfig()">
+                                        <i class="bi bi-check-lg"></i> 保存配置
+                                    </button>
+                                    <button type="button" class="btn btn-secondary" onclick="resetCollectionConfig()">
+                                        <i class="bi bi-arrow-counterclockwise"></i> 重置
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- 平台管理标签页 -->
+                        <div class="tab-pane fade" id="platforms" role="tabpanel">
+                            <div class="card">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h6><i class="bi bi-list-check"></i> 平台配置</h6>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="refreshPlatforms()">
+                                        <i class="bi bi-arrow-clockwise"></i> 刷新
+                                    </button>
+                                </div>
+                                <div class="card-body">
+                                    <div id="platformsList">
+                                        <div class="text-center">
+                                            <div class="spinner-border text-primary" role="status">
+                                                <span class="visually-hidden">加载中...</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 手动采集标签页 -->
+                        <div class="tab-pane fade" id="manual" role="tabpanel">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h6><i class="bi bi-play-circle"></i> 手动采集控制</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-8">
+                                            <div class="mb-3">
+                                                <label class="form-label">选择采集平台（留空则采集所有启用的平台）</label>
+                                                <div class="row" id="manualPlatformSelection">
+                                                    <!-- 平台选择框将在这里动态生成 -->
+                                                </div>
+                                            </div>
+                                            <div class="mb-3">
+                                                <button type="button" class="btn btn-primary" onclick="startManualCollection()">
+                                                    <i class="bi bi-play-fill"></i> 开始采集
+                                                </button>
+                                                <button type="button" class="btn btn-outline-secondary" onclick="selectAllPlatforms(true)">
+                                                    <i class="bi bi-check-all"></i> 全选
+                                                </button>
+                                                <button type="button" class="btn btn-outline-secondary" onclick="selectAllPlatforms(false)">
+                                                    <i class="bi bi-x"></i> 全不选
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="card bg-light">
+                                                <div class="card-body">
+                                                    <h6>采集状态</h6>
+                                                    <div id="manualCollectionStatus">
+                                                        <span class="text-muted">等待开始</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== 即时定义关键函数 - 防止undefined错误 ==========
+        console.log('🚀 SCRIPT BLOCK STARTING - This should appear immediately');
+        console.log('Prompt management script loading...');
+        
+        // 立即定义关键函数，确保在DOM加载前就可用  
+        try {
+            window.showPromptManager = function() {
+            console.log('showPromptManager called');
+            try {
+                const modalElement = document.getElementById('promptManagerModal');
+                if (!modalElement) {
+                    alert('找不到提示词管理器模态框元素');
+                    return;
+                }
+                
+                if (typeof bootstrap === 'undefined') {
+                    alert('Bootstrap未加载');
+                    return;
+                }
+                
+                const modal = new bootstrap.Modal(modalElement);
+                modal.show();
+                
+                // 加载模板列表
+                loadPromptTemplates();
+                loadTestTemplateOptions();
+                console.log('Template loading initiated');
+            } catch (error) {
+                console.error('showPromptManager error:', error);
+                alert('打开提示词管理器时出错：' + error.message);
+            }
+        };
+        
+        console.log('✅ showPromptManager function defined successfully');
+        
+        } catch (error) {
+            console.error('❌ Failed to define showPromptManager:', error);
+            // Fallback definition
+            window.showPromptManager = function() { 
+                alert('Prompt Manager - 功能暂时不可用'); 
+            };
+        }
+        
+        // 创建新模板 - 简化版本
+        window.createNewTemplate = function() {
+            console.log('createNewTemplate called');
+            alert('新建模板功能已激活');
+            try {
+                const editorTab = document.getElementById('editor-tab');
+                if (editorTab) {
+                    const tab = new bootstrap.Tab(editorTab);
+                    tab.show();
+                } else {
+                    alert('编辑器标签不存在');
+                }
+            } catch (error) {
+                alert('错误：' + error.message);
+            }
+        };
+        
+        // 导出模板 - 简化版本
+        window.exportTemplates = function() {
+            console.log('exportTemplates called');
+            alert('导出模板功能已激活');
+        };
+        
+        // 导入模板 - 简化版本
+        window.importTemplates = function() {
+            console.log('importTemplates called');
+            alert('导入模板功能已激活');
+        };
+        
+        // 保存模板 - 简化版本
+        window.saveTemplate = function() {
+            console.log('saveTemplate called');
+            alert('保存模板功能已激活');
+        };
+        
+        // 重置表单 - 简化版本
+        window.resetForm = function() {
+            console.log('resetForm called');
+            alert('重置表单功能已激活');
+        };
+        
+        // 预览模板 - 简化版本
+        window.previewTemplate = function() {
+            console.log('previewTemplate called');
+            alert('预览模板功能已激活');
+        };
+        
+        // 添加其他需要的函数
+        window.filterTemplates = function() { alert('搜索功能'); };
+        window.testTemplate = function() { alert('测试功能'); };
+        window.downloadTemplates = function() { alert('下载功能'); };
+        
+        function editTemplate(id) { alert('编辑模板: ' + id); }
+        function deleteTemplate(id) { alert('删除模板: ' + id); }
+        function testTemplateById(id) { alert('测试模板: ' + id); }
+        function loadTestTemplateOptions() { console.log('加载测试选项'); }
+        
+        // 全局变量
+        let currentTemplates = [];
+        let isEditingTemplate = false;
+        let editingTemplateId = null;
+        
+        // 实际加载模板的函数
+        async function loadPromptTemplates() {
+            console.log('🔄 Loading prompt templates from database...');
+            try {
+                const response = await fetch('/api/prompts');
+                const result = await response.json();
+                console.log('✅ API response:', result);
+                
+                if (result.status === 'success') {
+                    currentTemplates = result.templates;
+                    console.log(`✅ Templates loaded: ${currentTemplates.length} templates`);
+                    renderTemplateList(currentTemplates);
+                } else {
+                    console.error('❌ 加载模板失败:', result.message);
+                    alert('加载模板失败：' + (result.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('❌ 加载模板失败:', error);
+                alert('加载模板失败：' + error.message);
+            }
+        }
+        
+        console.log('All functions defined successfully');
+
+        // 渲染模板列表
+        function renderTemplateList(templates) {
+            console.log('renderTemplateList called with', templates?.length || 0, 'templates');
+            const container = document.getElementById('templatesList');
+            
+            if (!container) {
+                console.error('Template container not found!');
+                return;
+            }
+            
+            if (!templates || templates.length === 0) {
+                container.innerHTML = '<div class="col-12"><div class="alert alert-info">暂无模板</div></div>';
+                console.log('No templates to render');
+                return;
+            }
+
+            let html = '';
+            for (let i = 0; i < templates.length; i++) {
+                const template = templates[i];
+                const isBuiltIn = template.is_built_in;
+                const deleteButton = isBuiltIn ? 
+                    '' : `<button class="btn btn-outline-danger" onclick="deleteTemplate('${template.id}')" title="删除"><i class="bi bi-trash"></i></button>`;
+                const categories = template.category_mapping ? template.category_mapping.map(cat => `<span class="badge bg-info">${cat}</span>`).join(' ') : '';
+                const statusBadge = template.is_active ? 
+                    '<span class="badge bg-success">启用</span>' : 
+                    '<span class="badge bg-secondary">禁用</span>';
+                const builtInBadge = isBuiltIn ? 
+                    '<span class="badge bg-primary">内置</span>' : 
+                    '<span class="badge bg-info">自定义</span>';
+                
+                html += `
+                <div class="col-md-6 mb-3" data-template-id="${template.id}">
+                    <div class="card ${isBuiltIn ? 'border-primary' : ''}">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="card-title mb-0">${template.name} ${builtInBadge}</h6>
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <button class="btn btn-outline-primary" onclick="editTemplate('${template.id}')" title="编辑">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <button class="btn btn-outline-success" onclick="testTemplateById('${template.id}')" title="测试">
+                                        <i class="bi bi-play"></i>
+                                    </button>
+                                    ${deleteButton}
+                                </div>
+                            </div>
+                            <p class="card-text text-muted small mb-2">${template.description || '暂无描述'}</p>
+                            <div class="mb-2">
+                                ${statusBadge}
+                                <span class="badge bg-secondary">${getStyleName(template.style)}</span>
+                                ${categories}
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <small class="text-muted">变量: ${template.variables ? template.variables.length : 0} 个</small>
+                                <small class="text-muted">使用次数: ${template.usage_count || 0}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }
+            
+            container.innerHTML = html;
+            console.log('Template list rendered successfully');
+        }
+
+        // 获取风格名称
+        function getStyleName(style) {
+            const styleNames = {
+                'professional': '专业',
+                'casual': '轻松',
+                'professional_friendly': '专业亲和',
+                'enthusiastic': '激情',
+                'neutral': '中性',
+                'concise': '简洁',
+                'detailed': '详细'
+            };
+            return styleNames[style] || style;
+        }
+
+        // 过滤模板
+        window.filterTemplates = function() {
+            const searchTerm = document.getElementById('templateSearch').value.toLowerCase();
+            const filteredTemplates = currentTemplates.filter(template => 
+                template.name.toLowerCase().includes(searchTerm) ||
+                template.description.toLowerCase().includes(searchTerm) ||
+                template.id.toLowerCase().includes(searchTerm)
+            );
+            renderTemplateList(filteredTemplates);
+        };
+
+        // 创建新模板
+        window.createNewTemplate = function() {
+            console.log('createNewTemplate called');
+            try {
+                isEditingTemplate = false;
+                editingTemplateId = null;
+                
+                // 重置表单
+                document.getElementById('templateForm').reset();
+                document.getElementById('templateId').disabled = false;
+                
+                // 切换到编辑器标签
+                const editorTabButton = document.getElementById('editor-tab');
+                if (editorTabButton) {
+                    const editorTab = new bootstrap.Tab(editorTabButton);
+                    editorTab.show();
+                } else {
+                    alert('找不到编辑器标签按钮');
+                }
+            } catch (error) {
+                console.error('createNewTemplate error:', error);
+                alert('创建新模板时出错：' + error.message);
+            }
+        };
+
+        // 编辑模板
+        async function editTemplate(templateId) {
+            console.log('✏️ Editing template:', templateId);
+            try {
+                const response = await fetch(`/api/prompts/${templateId}`);
+                const result = await response.json();
+                console.log('📄 Template data loaded:', result);
+                
+                if (result.status === 'success') {
+                    const template = result.template;
+                    
+                    // 填充表单
+                    document.getElementById('templateId').value = templateId;
+                    document.getElementById('templateName').value = template.name || '';
+                    document.getElementById('templateDescription').value = template.description || '';
+                    document.getElementById('templateStyle').value = template.style || 'neutral';
+                    document.getElementById('categoryMapping').value = (template.category_mapping || []).join(', ');
+                    document.getElementById('templateContent').value = template.template_content || ''; // 注意字段名
+                    
+                    // 设置编辑状态
+                    isEditingTemplate = true;
+                    editingTemplateId = templateId;
+                    
+                    // 如果是内置模板，禁用ID编辑
+                    document.getElementById('templateId').disabled = template.is_built_in;
+                    
+                    // 切换到编辑器标签
+                    const editorTab = new bootstrap.Tab(document.getElementById('editor-tab'));
+                    editorTab.show();
+                    
+                    console.log('✅ Template edit form populated');
+                } else {
+                    alert('❌ 获取模板失败：' + result.message);
+                }
+            } catch (error) {
+                console.error('❌ 编辑模板失败:', error);
+                alert('❌ 编辑模板失败：' + error.message);
+            }
+        }
+
+        // 保存模板
+        window.saveTemplate = async function() {
+            console.log('🔄 saveTemplate called');
+            try {
+                const templateId = document.getElementById('templateId').value.trim();
+                const templateName = document.getElementById('templateName').value.trim();
+                const templateDescription = document.getElementById('templateDescription').value.trim();
+                const templateStyle = document.getElementById('templateStyle').value;
+                const categoryMapping = document.getElementById('categoryMapping').value.split(',').map(s => s.trim()).filter(s => s);
+                const templateContent = document.getElementById('templateContent').value.trim();
+                
+                console.log('📝 Template data collected:', { templateId, templateName, templateContent });
+                
+                if (!templateId || !templateName || !templateContent) {
+                    alert('请填写必要字段：模板ID、名称、内容');
+                    return;
+                }
+                
+                const templateData = {
+                    name: templateName,
+                    description: templateDescription,
+                    style: templateStyle,
+                    category_mapping: categoryMapping,
+                    template_content: templateContent, // 注意字段名改为template_content
+                    variables: extractVariablesFromTemplate(templateContent)
+                };
+                
+                let url, method;
+                if (isEditingTemplate) {
+                    url = `/api/prompts/${editingTemplateId}`;
+                    method = 'PUT';
+                    console.log('🔄 Updating existing template:', editingTemplateId);
+                } else {
+                    url = '/api/prompts';
+                    method = 'POST';
+                    console.log('🆕 Creating new template:', templateId);
+                }
+                
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        id: templateId,
+                        template_data: templateData
+                    })
+                });
+                
+                const result = await response.json();
+                console.log('✅ Save response:', result);
+                
+                if (result.status === 'success') {
+                    alert('✅ ' + result.message);
+                    loadPromptTemplates();
+                    loadTestTemplateOptions();
+                    // 切换回模板列表
+                    const templatesTab = new bootstrap.Tab(document.getElementById('templates-tab'));
+                    templatesTab.show();
+                } else {
+                    alert('❌ 保存失败：' + result.message);
+                }
+            } catch (error) {
+                console.error('❌ 保存模板失败:', error);
+                alert('❌ 保存失败：' + error.message);
+            }
+        };
+
+        // 从模板内容中提取变量
+        function extractVariablesFromTemplate(content) {
+            const regex = /\{(\w+)\}/g;
+            const variables = [];
+            let match;
+            while ((match = regex.exec(content)) !== null) {
+                if (!variables.includes(match[1])) {
+                    variables.push(match[1]);
+                }
+            }
+            return variables;
+        }
+
+        // 重置表单
+        window.resetForm = function() {
+            document.getElementById('templateForm').reset();
+            document.getElementById('templateId').disabled = false;
+            isEditingTemplate = false;
+            editingTemplateId = null;
+        };
+
+        // 预览模板
+        window.previewTemplate = function() {
+            const templateContent = document.getElementById('templateContent').value;
+            if (!templateContent) {
+                alert('请先输入模板内容');
+                return;
+            }
+            
+            // 使用示例数据预览
+            const sampleData = {
+                title: '示例标题',
+                category: '示例分类',
+                heat_value: '100万',
+                description: '这是一个示例描述',
+                keywords: '示例,关键词',
+                platform: 'test',
+                platform_name: '测试平台',
+                min_length: 30,
+                max_length: 120,
+                current_time: new Date().toLocaleDateString('zh-CN'),
+                current_hour: new Date().getHours(),
+                url: 'https://example.com'
+            };
+            
+            try {
+                let preview = templateContent;
+                Object.keys(sampleData).forEach(key => {
+                    preview = preview.replace(new RegExp(`\\{${key}\\}`, 'g'), sampleData[key]);
+                });
+                
+                alert('模板预览：\n\n' + preview);
+            } catch (error) {
+                alert('预览失败：' + error.message);
+            }
+        };
+
+        // 删除模板
+        async function deleteTemplate(templateId) {
+            if (!confirm(`确定要删除模板 "${templateId}" 吗？此操作不可恢复！`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/prompts/${templateId}`, {
+                    method: 'DELETE'
+                });
+                
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    alert(result.message);
+                    loadPromptTemplates();
+                    loadTestTemplateOptions();
+                } else {
+                    alert('删除失败：' + result.message);
+                }
+            } catch (error) {
+                console.error('删除模板失败:', error);
+                alert('删除失败：' + error.message);
+            }
+        }
+
+        // 加载测试模板选项
+        function loadTestTemplateOptions() {
+            const select = document.getElementById('testTemplateSelect');
+            select.innerHTML = '<option value="">选择要测试的模板</option>';
+            
+            currentTemplates.forEach(template => {
+                const option = document.createElement('option');
+                option.value = template.id;
+                option.textContent = `${template.name} (${template.id})`;
+                select.appendChild(option);
+            });
+        }
+
+        // 通过ID测试模板
+        function testTemplateById(templateId) {
+            document.getElementById('testTemplateSelect').value = templateId;
+            // 切换到测试标签
+            const testTab = new bootstrap.Tab(document.getElementById('test-tab'));
+            testTab.show();
+        }
+
+        // 测试模板
+        window.testTemplate = async function() {
+            const templateId = document.getElementById('testTemplateSelect').value;
+            if (!templateId) {
+                alert('请选择要测试的模板');
+                return;
+            }
+            
+            const testData = {
+                title: document.getElementById('testTitle').value || '测试标题',
+                category: document.getElementById('testCategory').value || '测试',
+                heat_value: document.getElementById('testHeatValue').value || '100万',
+                description: document.getElementById('testDescription').value || '测试描述'
+            };
+            
+            try {
+                const response = await fetch(`/api/prompts/${templateId}/test`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        test_data: testData
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    document.getElementById('testResult').innerHTML = `
+                        <div class="mb-3">
+                            <h6>生成的提示词：</h6>
+                            <div class="p-3 bg-white border rounded">
+                                ${result.prompt.replace(/\n/g, '<br>')}
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <small class="text-muted">使用的测试数据：${JSON.stringify(result.test_data, null, 2)}</small>
+                        </div>
+                    `;
+                } else {
+                    document.getElementById('testResult').innerHTML = `
+                        <div class="alert alert-danger">
+                            测试失败：${result.message}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('测试模板失败:', error);
+                document.getElementById('testResult').innerHTML = `
+                    <div class="alert alert-danger">
+                        测试失败：${error.message}
+                    </div>
+                `;
+            }
+        };
+
+        // 导出模板
+        window.exportTemplates = async function() {
+            try {
+                const response = await fetch('/api/prompts/export', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        export_path: 'prompt_templates.json'
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    // 下载导出的数据
+                    const blob = new Blob([JSON.stringify(result.data, null, 2)], {type: 'application/json'});
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'prompt_templates.json';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    
+                    alert('导出成功');
+                } else {
+                    alert('导出失败：' + result.message);
+                }
+            } catch (error) {
+                console.error('导出失败:', error);
+                alert('导出失败：' + error.message);
+            }
+        };
+
+        // 导入模板
+        window.importTemplates = function() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = handleImportFile;
+            input.click();
+        };
+
+        // 下载模板文件
+        window.downloadTemplates = function() {
+            exportTemplates();
+        };
+
+        // 处理导入文件
+        function handleImportFile(event) {
+            const file = event.target.files[0];
+            
+            if (!file) {
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const importData = JSON.parse(e.target.result);
+                    
+                    const response = await fetch('/api/prompts/import', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            import_data: importData,
+                            overwrite: confirm('是否覆盖已存在的模板？')
+                        })
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.status === 'success') {
+                        alert(result.message);
+                        loadPromptTemplates();
+                        loadTestTemplateOptions();
+                    } else {
+                        alert('导入失败：' + result.message);
+                    }
+                } catch (error) {
+                    console.error('导入失败:', error);
+                    alert('导入失败：文件格式错误或' + error.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ========== 采集管理功能 ==========
+        let collectionConfig = null;
+        let platformsData = null;
+
+        // 显示采集管理器
+        function showCollectionManager() {
+            const modal = new bootstrap.Modal(document.getElementById('collectionManagerModal'));
+            modal.show();
+            
+            // 加载初始数据
+            loadCollectionStatus();
+            loadCollectionConfig();
+            loadPlatformsList();
+        }
+
+        // 加载采集状态
+        async function loadCollectionStatus() {
+            try {
+                const statusResponse = await fetch('/api/collection/status');
+                const statusResult = await statusResponse.json();
+                
+                const statsResponse = await fetch('/api/collection/stats');
+                const statsResult = await statsResponse.json();
+                
+                if (statusResult.status === 'success' && statsResult.status === 'success') {
+                    displaySystemStatus(statusResult.data);
+                    displayCollectionStats(statsResult.stats);
+                }
+            } catch (error) {
+                console.error('加载状态失败:', error);
+                document.getElementById('systemStatus').innerHTML = 
+                    `<div class="alert alert-danger">加载失败: ${error.message}</div>`;
+            }
+        }
+
+        // 显示系统状态
+        function displaySystemStatus(status) {
+            const html = `
+                <div class="row">
+                    <div class="col-6">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge ${status.is_running ? 'bg-success' : 'bg-danger'} me-2">
+                                <i class="bi bi-${status.is_running ? 'check-circle' : 'x-circle'}"></i>
+                            </span>
+                            <span>调度器状态: ${status.is_running ? '运行中' : '已停止'}</span>
+                        </div>
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-primary me-2">
+                                <i class="bi bi-gear"></i>
+                            </span>
+                            <span>采集模式: ${status.collection_mode}</span>
+                        </div>
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge ${status.auto_collection_enabled ? 'bg-success' : 'bg-secondary'} me-2">
+                                <i class="bi bi-clock"></i>
+                            </span>
+                            <span>自动采集: ${status.auto_collection_enabled ? '启用' : '禁用'}</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-info me-2">
+                                <i class="bi bi-stopwatch"></i>
+                            </span>
+                            <span>当前间隔: ${status.current_interval} 分钟</span>
+                        </div>
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-warning me-2">
+                                <i class="bi bi-list"></i>
+                            </span>
+                            <span>启用平台: ${status.enabled_platforms.length} 个</span>
+                        </div>
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-secondary me-2">
+                                <i class="bi bi-calendar-event"></i>
+                            </span>
+                            <span>定时任务: ${status.scheduled_jobs} 个</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('systemStatus').innerHTML = html;
+        }
+
+        // 显示采集统计
+        function displayCollectionStats(stats) {
+            const html = `
+                <div class="row">
+                    <div class="col-6">
+                        <div class="mb-2">
+                            <small class="text-muted">总采集次数</small>
+                            <div class="h5 text-primary">${stats.total_collections}</div>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">成功采集</small>
+                            <div class="h5 text-success">${stats.successful_collections}</div>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">失败采集</small>
+                            <div class="h5 text-danger">${stats.failed_collections}</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="mb-2">
+                            <small class="text-muted">成功率</small>
+                            <div class="h5 text-info">${stats.success_rate}%</div>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">总数据量</small>
+                            <div class="h5 text-warning">${stats.total_items_collected}</div>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">最后采集</small>
+                            <div class="small">${stats.last_collection_time ? new Date(stats.last_collection_time).toLocaleString() : '从未采集'}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('collectionStats').innerHTML = html;
+        }
+
+        // 加载采集配置
+        async function loadCollectionConfig() {
+            try {
+                const response = await fetch('/api/collection/config');
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    collectionConfig = result.config;
+                    populateConfigForm(collectionConfig);
+                }
+            } catch (error) {
+                console.error('加载配置失败:', error);
+            }
+        }
+
+        // 填充配置表单
+        function populateConfigForm(config) {
+            document.getElementById('collectionMode').value = config.collection_mode;
+            document.getElementById('autoCollectionEnabled').checked = config.auto_collection.enabled;
+            document.getElementById('autoContentGeneration').checked = config.content_generation.auto_generate;
+            document.getElementById('quickScrapeInterval').value = config.auto_collection.intervals.quick_scrape;
+            document.getElementById('fullScrapeInterval').value = config.auto_collection.intervals.full_scrape;
+            document.getElementById('retentionDays').value = config.data_management.retention_days;
+        }
+
+        // 保存采集配置
+        async function saveCollectionConfig() {
+            try {
+                const configData = {
+                    collection_mode: document.getElementById('collectionMode').value,
+                    auto_collection: {
+                        enabled: document.getElementById('autoCollectionEnabled').checked,
+                        intervals: {
+                            quick_scrape: parseInt(document.getElementById('quickScrapeInterval').value),
+                            full_scrape: parseInt(document.getElementById('fullScrapeInterval').value)
+                        }
+                    },
+                    content_generation: {
+                        auto_generate: document.getElementById('autoContentGeneration').checked
+                    },
+                    data_management: {
+                        retention_days: parseInt(document.getElementById('retentionDays').value)
+                    }
+                };
+                
+                const response = await fetch('/api/collection/config', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(configData)
+                });
+                
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    alert('配置保存成功');
+                    loadCollectionStatus();
+                } else {
+                    alert('保存失败：' + result.message);
+                }
+            } catch (error) {
+                console.error('保存配置失败:', error);
+                alert('保存配置失败：' + error.message);
+            }
+        }
+
+        // 重置配置
+        function resetCollectionConfig() {
+            if (collectionConfig) {
+                populateConfigForm(collectionConfig);
+            }
+        }
+
+        // 加载平台列表
+        async function loadPlatformsList() {
+            try {
+                const response = await fetch('/api/collection/platforms');
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    platformsData = result.platforms;
+                    displayPlatformsList(result.platforms);
+                    updateManualPlatformSelection(result.platforms);
+                }
+            } catch (error) {
+                console.error('加载平台列表失败:', error);
+                document.getElementById('platformsList').innerHTML = 
+                    `<div class="alert alert-danger">加载失败: ${error.message}</div>`;
+            }
+        }
+
+        // 显示平台列表
+        function displayPlatformsList(platforms) {
+            let html = '<div class="row">';
+            
+            Object.entries(platforms).forEach(([key, platform]) => {
+                const statusClass = platform.enabled ? 'text-success' : 'text-muted';
+                const statusIcon = platform.enabled ? 'check-circle-fill' : 'x-circle';
+                
+                html += `
+                    <div class="col-md-6 mb-3">
+                        <div class="card ${platform.enabled ? 'border-success' : 'border-secondary'}">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h6 class="card-title mb-1">
+                                        <i class="bi bi-${statusIcon} ${statusClass}"></i>
+                                        ${platform.name}
+                                    </h6>
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" 
+                                               id="platform-${key}" ${platform.enabled ? 'checked' : ''}
+                                               onchange="togglePlatform('${key}', this.checked)">
+                                    </div>
+                                </div>
+                                <div class="row mt-2">
+                                    <div class="col-6">
+                                        <small class="text-muted">优先级: ${platform.priority}</small>
+                                    </div>
+                                    <div class="col-6">
+                                        <small class="text-muted">最大数量: ${platform.max_items}</small>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-6">
+                                        <small class="text-muted">重试次数: ${platform.retry_times}</small>
+                                    </div>
+                                    <div class="col-6">
+                                        <small class="text-muted">限频: ${platform.rate_limit.requests_per_minute}/分钟</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            document.getElementById('platformsList').innerHTML = html;
+        }
+
+        // 更新手动采集平台选择
+        function updateManualPlatformSelection(platforms) {
+            let html = '';
+            
+            Object.entries(platforms).forEach(([key, platform]) => {
+                html += `
+                    <div class="col-md-3 mb-2">
+                        <div class="form-check">
+                            <input class="form-check-input manual-platform-checkbox" type="checkbox" 
+                                   value="${key}" id="manual-${key}" ${platform.enabled ? 'checked' : ''}>
+                            <label class="form-check-label" for="manual-${key}">
+                                ${platform.name}
+                            </label>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            document.getElementById('manualPlatformSelection').innerHTML = html;
+        }
+
+        // 切换平台启用状态
+        async function togglePlatform(platform, enabled) {
+            try {
+                const configData = {
+                    platforms: {
+                        [platform]: {
+                            enabled: enabled
+                        }
+                    }
+                };
+                
+                const response = await fetch('/api/collection/config', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(configData)
+                });
+                
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    loadPlatformsList();
+                    loadCollectionStatus();
+                } else {
+                    alert('更新失败：' + result.message);
+                    // 恢复checkbox状态
+                    document.getElementById(`platform-${platform}`).checked = !enabled;
+                }
+            } catch (error) {
+                console.error('更新平台配置失败:', error);
+                alert('更新失败：' + error.message);
+                // 恢复checkbox状态
+                document.getElementById(`platform-${platform}`).checked = !enabled;
+            }
+        }
+
+        // 刷新平台列表
+        function refreshPlatforms() {
+            loadPlatformsList();
+        }
+
+        // 选择所有平台
+        function selectAllPlatforms(selectAll) {
+            const checkboxes = document.querySelectorAll('.manual-platform-checkbox');
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = selectAll;
+            });
+        }
+
+        // 开始手动采集
+        async function startManualCollection() {
+            try {
+                const checkboxes = document.querySelectorAll('.manual-platform-checkbox:checked');
+                const selectedPlatforms = Array.from(checkboxes).map(cb => cb.value);
+                
+                document.getElementById('manualCollectionStatus').innerHTML = 
+                    '<span class="text-warning"><i class="bi bi-hourglass-split"></i> 采集中...</span>';
+                
+                const response = await fetch('/api/collection/manual', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        platforms: selectedPlatforms.length > 0 ? selectedPlatforms : null
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    document.getElementById('manualCollectionStatus').innerHTML = 
+                        `<span class="text-success"><i class="bi bi-check-circle"></i> ${result.message}</span>`;
+                    
+                    // 3秒后开始刷新状态
+                    setTimeout(() => {
+                        loadCollectionStatus();
+                        document.getElementById('manualCollectionStatus').innerHTML = 
+                            '<span class="text-muted">等待开始</span>';
+                    }, 3000);
+                } else {
+                    document.getElementById('manualCollectionStatus').innerHTML = 
+                        `<span class="text-danger"><i class="bi bi-exclamation-circle"></i> ${result.message}</span>`;
+                }
+            } catch (error) {
+                console.error('手动采集失败:', error);
+                document.getElementById('manualCollectionStatus').innerHTML = 
+                    `<span class="text-danger"><i class="bi bi-exclamation-circle"></i> 采集失败</span>`;
+            }
+        }
+        
+        // 页面加载时立即执行的测试
+        console.log('JavaScript file loaded successfully');
+        console.log('Bootstrap available:', typeof bootstrap !== 'undefined');
+        console.log('Prompt management functions:');
+        console.log('- showPromptManager:', typeof window.showPromptManager);
+        console.log('- createNewTemplate:', typeof window.createNewTemplate);
+        console.log('- saveTemplate:', typeof window.saveTemplate);
+        console.log('- exportTemplates:', typeof window.exportTemplates);
+        console.log('- importTemplates:', typeof window.importTemplates);
+        
+        // 测试按钮点击
+        window.testPromptManagerButton = function() {
+            alert('测试按钮功能是否正常');
+        };
+        
+        // 立即验证函数定义
+        console.log('=== 函数定义验证 ===');
+        console.log('showPromptManager:', typeof window.showPromptManager);
+        console.log('createNewTemplate:', typeof window.createNewTemplate);
+        if (typeof window.showPromptManager === 'undefined') {
+            console.error('WARNING: showPromptManager is undefined!');
+        } else {
+            console.log('SUCCESS: showPromptManager is defined');
+        }
+    </script>
+</body>
+</html>
